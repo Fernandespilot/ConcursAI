@@ -210,7 +210,7 @@ logging.basicConfig(level=logging.DEBUG)
 Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para detalhes.
 
 ## 📞 Suporte
-- 📧 Email: [seu-email]
+- 📧 Email: engpedrofernandesbc@gmail.com
 - 🐛 Issues: Use o sistema de issues do GitHub
 - 💬 Discussões: Use o tab "Discussions" do repositório
 
