@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E1B36">
+<title>ConcursAI · defesa ao vivo</title>
+<link rel="icon" href="data:,">
+<meta property="og:title" content="ConcursAI · defesa de TCC">
+<meta property="og:description" content="Acompanhe os slides da apresentação ao vivo no celular.">
+<meta property="og:image" content="https://fernandespilot.github.io/ConcursAI/capa.jpg">
+<style>
+:root{--papel:#F3EFE6;--marinho:#0E1B36;--laranja:#E8501A;--cinza:#5B6476}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--papel);color:var(--marinho);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  -webkit-text-size-adjust:100%}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 12px}
+.marca{font-weight:800;letter-spacing:.2em;font-size:17px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.08em;padding:7px 11px;
+  border-radius:99px;background:#E2DCCF;color:var(--marinho);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#9CA3AF}
+.pill.vivo{background:var(--marinho);color:#fff}.pill.vivo i{background:#22C55E;animation:pulsa 1.6s infinite}
+.pill.pausa i{background:var(--laranja)}
+@keyframes pulsa{50%{opacity:.35}}
+#moldura{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;touch-action:pan-y pinch-zoom}
+
+.palco,#palco{position:absolute;left:0;top:0;width:2560px;height:1440px;transform-origin:0 0}
+.sl{position:absolute;left:0;top:0;width:2560px;height:1440px;display:none;opacity:0;transition:opacity .6s ease}
+.sl.vis{display:block}.sl.atual{opacity:1}
+.sl img{position:absolute;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.sl .fundo{left:0;top:0;width:2560px;height:1440px}
+.b{opacity:0}
+.b.fx-sobe{transform:translateY(58px);transition:opacity .6s ease-out,transform .6s cubic-bezier(.22,.7,.3,1)}
+.b.fx-fade{transition:opacity .5s ease-out}
+.b.fx-zoom{transform:scale(.02);transition:opacity .6s ease-out,transform .6s cubic-bezier(.22,.7,.3,1)}
+.b.fx-wipe-r{opacity:1;clip-path:inset(0 100% 0 0);transition:clip-path .8s cubic-bezier(.4,0,.2,1)}
+.b.fx-wipe-u{opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .8s cubic-bezier(.4,0,.2,1)}
+.b.on{opacity:1;transform:none;clip-path:inset(0 0 0 0)}
+.b.fixo{transition:none}
+.link.on{cursor:pointer}
+.sem-anim,.sem-anim *{transition:none!important}
+
+.controles{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 16px 4px}
+.controles button,#voltar{font:inherit;font-weight:700;border:0;border-radius:10px;cursor:pointer}
+.controles .seta{width:48px;height:44px;font-size:20px;background:#E2DCCF;color:var(--marinho)}
+#contador{min-width:72px;text-align:center;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+#voltar{display:none;margin:6px auto 0;padding:11px 18px;font-size:15px;background:var(--laranja);color:#fff}
+#voltar.mostra{display:block}
+.texto{font-size:14px;line-height:1.5;color:var(--cinza);padding:8px 18px 0;text-align:center}
+.reagir{display:flex;justify-content:center;gap:12px;padding:14px 16px 4px}
+.reagir button{font-size:26px;width:58px;height:52px;border:0;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(14,27,54,.12);
+  cursor:pointer;position:relative}
+.reagir button:active{transform:scale(.92)}
+.reagir.off button{opacity:.4}
+.mais{position:absolute;left:50%;top:-6px;font-size:22px;pointer-events:none;animation:mais 1s ease-out forwards}
+@keyframes mais{to{transform:translate(-50%,-48px);opacity:0}}
+#aviso-reacao{font-size:12px;color:var(--cinza);text-align:center;min-height:16px}
+.links{display:flex;flex-direction:column;gap:10px;padding:16px 18px 6px}
+.links a{display:block;text-align:center;padding:13px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;
+  color:var(--marinho);background:#fff;box-shadow:0 1px 4px rgba(14,27,54,.1)}
+footer{font-size:12px;color:var(--cinza);text-align:center;padding:14px 18px 28px;line-height:1.5}
+/* celular deitado: o slide ocupa a tela */
+@media (orientation:landscape) and (max-height:560px){
+  header,.texto,.reagir,#aviso-reacao,.links,footer{display:none}
+  body{overflow:hidden;background:#000}
+  #moldura{position:fixed;inset:0;width:auto;aspect-ratio:auto;height:100%}
+  .controles{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(transparent,rgba(0,0,0,.6));
+    padding:24px 16px 10px;opacity:0;transition:opacity .3s;pointer-events:none}
+  .controles.mostra{opacity:1;pointer-events:auto}
+  #contador{color:#fff}
+  #voltar{position:fixed;top:10px;right:12px;z-index:31;margin:0}
+  #pill-deitado{display:inline-flex;position:fixed;top:10px;left:12px;z-index:31}
+}
+#pill-deitado{display:none}
+</style></head>
+<body>
+<header><div class="marca">CONCURSAI</div><div class="pill" id="pill"><i></i><span>CONECTANDO</span></div></header>
+<div class="pill" id="pill-deitado"><i></i><span></span></div>
+<div id="moldura" aria-label="Slide atual"><div id="palco"></div></div>
+<div class="controles" id="controles">
+  <button class="seta" id="ant" aria-label="Slide anterior">◀</button>
+  <div id="contador">01 / 22</div>
+  <button class="seta" id="prox" aria-label="Próximo slide">▶</button>
+</div>
+<button id="voltar">Voltar ao vivo</button>
+<p class="texto" id="texto">Os slides mudam sozinhos, junto com a apresentação. Deslize para rever um slide. Gire o celular para ver maior.</p>
+<div class="reagir" id="reagir" aria-label="Reagir"></div>
+<div id="aviso-reacao"></div>
+<div class="links">
+  <a href="ConcursAI-defesa-slides.pdf" download>Baixar os slides em PDF (4 MB)</a>
+  <a href="https://github.com/Fernandespilot/ConcursAI">Ver o código no GitHub</a>
+</div>
+<footer>ConcursAI · defesa de TCC · Engenharia da Computação · IFMT Campus Cuiabá</footer>
+<noscript><p class="texto">Para acompanhar ao vivo, ative o JavaScript. Os slides também estão no PDF acima.</p></noscript>
+<script>
+const D = [{"n":1,"secao":"Capa","fundo":"s01-fundo.webp","fixos":[],"auto":[],"cliques":[]},{"n":2,"secao":"Banca","fundo":"s02-fundo.webp","fixos":[],"auto":[{"arq":"s02-bloco-0.1.webp","x":543,"y":637,"w":1874,"h":593,"fx":"sobe","link":null}],"cliques":[]},{"n":3,"secao":"Índice","fundo":"s03-fundo.webp","fixos":[],"auto":[{"arq":"s03-bloco-0.1.webp","x":1876,"y":474,"w":439,"h":67,"fx":"sobe","link":4},{"arq":"s03-bloco-0.2.webp","x":1651,"y":554,"w":662,"h":67,"fx":"sobe","link":5},{"arq":"s03-bloco-0.3.webp","x":1619,"y":634,"w":693,"h":67,"fx":"sobe","link":6},{"arq":"s03-bloco-0.4.webp","x":1562,"y":714,"w":749,"h":67,"fx":"sobe","link":7},{"arq":"s03-bloco-0.5.webp","x":1669,"y":794,"w":643,"h":67,"fx":"sobe","link":8},{"arq":"s03-bloco-0.6.webp","x":1849,"y":874,"w":446,"h":67,"fx":"sobe","link":10},{"arq":"s03-bloco-0.7.webp","x":1667,"y":954,"w":628,"h":67,"fx":"sobe","link":12},{"arq":"s03-bloco-0.8.webp","x":1573,"y":1034,"w":722,"h":67,"fx":"sobe","link":16},{"arq":"s03-bloco-0.9.webp","x":1903,"y":1114,"w":408,"h":67,"fx":"sobe","link":20},{"arq":"s03-bloco-0.10.webp","x":1697,"y":1194,"w":597,"h":67,"fx":"sobe","link":21}],"cliques":[]},{"n":4,"secao":"Introdução","fundo":"s04-fundo.webp","fixos":[{"arq":"s04-bloco-f.webp","x":2241,"y":1348,"w":247,"h":47,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s04-bloco-1.webp","x":1569,"y":529,"w":862,"h":253,"fx":"sobe","link":null}],[{"arq":"s04-bloco-2.webp","x":1569,"y":795,"w":862,"h":252,"fx":"sobe","link":null}],[{"arq":"s04-bloco-3.webp","x":1569,"y":1061,"w":862,"h":246,"fx":"sobe","link":null}],[{"arq":"s04-bloco-4.webp","x":143,"y":529,"w":1341,"h":802,"fx":"sobe","link":null}]]},{"n":5,"secao":"Objetivo","fundo":"s05-fundo.webp","fixos":[{"arq":"s05-bloco-f.webp","x":1405,"y":780,"w":202,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s05-bloco-1.webp","x":143,"y":891,"w":1458,"h":206,"fx":"sobe","link":null}],[{"arq":"s05-bloco-2.webp","x":143,"y":1109,"w":1427,"h":262,"fx":"sobe","link":null}]]},{"n":6,"secao":"Desafios","fundo":"s06-fundo.webp","fixos":[{"arq":"s06-bloco-f.webp","x":2287,"y":1348,"w":200,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s06-bloco-1.webp","x":146,"y":592,"w":966,"h":155,"fx":"sobe","link":null}],[{"arq":"s06-bloco-2.webp","x":1341,"y":591,"w":1064,"h":156,"fx":"sobe","link":null}],[{"arq":"s06-bloco-3.webp","x":146,"y":796,"w":1027,"h":203,"fx":"sobe","link":null}],[{"arq":"s06-bloco-4.webp","x":1339,"y":795,"w":931,"h":157,"fx":"sobe","link":null}]]},{"n":7,"secao":"Trabalhos relacionados","fundo":"s07-fundo.webp","fixos":[{"arq":"s07-bloco-f.webp","x":2041,"y":1348,"w":447,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s07-bloco-1.webp","x":63,"y":529,"w":1221,"h":693,"fx":"sobe","link":null}],[{"arq":"s07-bloco-2.webp","x":1436,"y":117,"w":917,"h":223,"fx":"sobe","link":null}],[{"arq":"s07-bloco-3.webp","x":1436,"y":395,"w":928,"h":328,"fx":"sobe","link":null}],[{"arq":"s07-bloco-4.webp","x":1440,"y":737,"w":814,"h":137,"fx":"sobe","link":null}]]},{"n":8,"secao":"Referencial teórico","fundo":"s08-fundo.webp","fixos":[{"arq":"s08-bloco-f.webp","x":2106,"y":1348,"w":381,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s08-bloco-1.webp","x":1383,"y":104,"w":984,"h":284,"fx":"sobe","link":null}],[{"arq":"s08-bloco-2.webp","x":1383,"y":431,"w":1032,"h":228,"fx":"sobe","link":null}],[{"arq":"s08-bloco-3.webp","x":1383,"y":705,"w":1034,"h":230,"fx":"sobe","link":null}]]},{"n":9,"secao":"Referencial teórico","fundo":"s09-fundo.webp","fixos":[{"arq":"s09-bloco-f.webp","x":2106,"y":1348,"w":381,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s09-bloco-1.webp","x":143,"y":356,"w":1339,"h":153,"fx":"sobe","link":null}],[{"arq":"s09-bloco-2.webp","x":138,"y":537,"w":1357,"h":751,"fx":"sobe","link":null}],[{"arq":"s09-bloco-3.webp","x":1676,"y":423,"w":793,"h":522,"fx":"sobe","link":null}]]},{"n":10,"secao":"Metodologia","fundo":"s10-fundo.webp","fixos":[{"arq":"s10-bloco-f.webp","x":2234,"y":1335,"w":253,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s10-bloco-1.webp","x":143,"y":876,"w":457,"h":330,"fx":"sobe","link":null}],[{"arq":"s10-bloco-2.webp","x":743,"y":876,"w":535,"h":330,"fx":"sobe","link":null}],[{"arq":"s10-bloco-3.webp","x":1343,"y":876,"w":478,"h":329,"fx":"sobe","link":null}],[{"arq":"s10-bloco-4.webp","x":1943,"y":876,"w":456,"h":330,"fx":"sobe","link":null}]]},{"n":11,"secao":"Metodologia","fundo":"s11-fundo.webp","fixos":[{"arq":"s11-bloco-f.webp","x":2243,"y":1348,"w":244,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s11-bloco-1.webp","x":147,"y":644,"w":736,"h":233,"fx":"sobe","link":null}],[{"arq":"s11-bloco-2.webp","x":1340,"y":435,"w":711,"h":822,"fx":"wipe-u","link":null}],[{"arq":"s11-bloco-3.webp","x":2071,"y":504,"w":166,"h":786,"fx":"wipe-u","link":null}],[{"arq":"s11-bloco-4.webp","x":2265,"y":913,"w":151,"h":344,"fx":"fade","link":null}]]},{"n":12,"secao":"O sistema","fundo":"s12-fundo.webp","fixos":[{"arq":"s12-bloco-f.webp","x":2283,"y":1348,"w":205,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s12-bloco-1.webp","x":143,"y":348,"w":1119,"h":597,"fx":"wipe-r","link":null}],[{"arq":"s12-bloco-2.webp","x":1276,"y":348,"w":1096,"h":591,"fx":"wipe-r","link":null}]]},{"n":13,"secao":"O sistema","fundo":"s13-fundo.webp","fixos":[{"arq":"s13-bloco-f.webp","x":2283,"y":1348,"w":204,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s13-bloco-1.webp","x":143,"y":569,"w":1534,"h":294,"fx":"wipe-r","link":null}],[{"arq":"s13-bloco-2.webp","x":143,"y":569,"w":1928,"h":723,"fx":"sobe","link":null}],[{"arq":"s13-bloco-3.webp","x":2109,"y":569,"w":322,"h":294,"fx":"sobe","link":null}],[{"arq":"s13-bloco-4.webp","x":1479,"y":947,"w":900,"h":310,"fx":"zoom","link":null}]]},{"n":14,"secao":"O sistema","fundo":"s14-fundo.webp","fixos":[{"arq":"s14-bloco-f.webp","x":2282,"y":1348,"w":206,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s14-bloco-1.webp","x":143,"y":569,"w":1128,"h":232,"fx":"sobe","link":null}],[{"arq":"s14-bloco-2.webp","x":143,"y":805,"w":1128,"h":220,"fx":"sobe","link":null}],[{"arq":"s14-bloco-3.webp","x":143,"y":1029,"w":1128,"h":135,"fx":"sobe","link":null}],[{"arq":"s14-bloco-4.webp","x":1480,"y":641,"w":915,"h":162,"fx":"sobe","link":null}]]},{"n":15,"secao":"O sistema","fundo":"s15-fundo.webp","fixos":[{"arq":"s15-bloco-f.webp","x":2282,"y":1348,"w":205,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s15-bloco-1.webp","x":143,"y":345,"w":1114,"h":860,"fx":"sobe","link":null}],[{"arq":"s15-bloco-2.webp","x":1316,"y":345,"w":1115,"h":816,"fx":"sobe","link":null}],[{"arq":"s15-bloco-3.webp","x":143,"y":1274,"w":1313,"h":40,"fx":"sobe","link":null}]]},{"n":16,"secao":"Resultados","fundo":"s16-fundo.webp","fixos":[{"arq":"s16-bloco-f.webp","x":2259,"y":1335,"w":228,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s16-bloco-1.webp","x":143,"y":906,"w":361,"h":259,"fx":"sobe","link":null}],[{"arq":"s16-bloco-2.webp","x":584,"y":906,"w":350,"h":259,"fx":"sobe","link":null},{"arq":"s16-bloco-2.1.webp","x":1037,"y":906,"w":352,"h":260,"fx":"sobe","link":null},{"arq":"s16-bloco-2.2.webp","x":1491,"y":908,"w":310,"h":295,"fx":"sobe","link":null}],[{"arq":"s16-bloco-3.webp","x":1863,"y":906,"w":543,"h":260,"fx":"sobe","link":null}]]},{"n":17,"secao":"Resultados","fundo":"s17-fundo.webp","fixos":[{"arq":"s17-bloco-f.webp","x":2260,"y":1348,"w":228,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s17-bloco-1.webp","x":143,"y":628,"w":1832,"h":107,"fx":"wipe-r","link":null}],[{"arq":"s17-bloco-2.webp","x":145,"y":781,"w":692,"h":107,"fx":"wipe-r","link":null}],[{"arq":"s17-bloco-3.webp","x":1863,"y":144,"w":549,"h":471,"fx":"sobe","link":null}],[{"arq":"s17-bloco-4.webp","x":143,"y":1089,"w":2274,"h":170,"fx":"sobe","link":null}]]},{"n":18,"secao":"Resultados","fundo":"s18-fundo.webp","fixos":[{"arq":"s18-bloco-f.webp","x":2259,"y":1348,"w":228,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s18-bloco-1.webp","x":1731,"y":399,"w":546,"h":215,"fx":"sobe","link":null}],[{"arq":"s18-bloco-2.webp","x":1731,"y":657,"w":608,"h":215,"fx":"sobe","link":null}],[{"arq":"s18-bloco-3.webp","x":223,"y":549,"w":1318,"h":706,"fx":"wipe-u","link":null}],[{"arq":"s18-bloco-4.webp","x":1729,"y":912,"w":702,"h":295,"fx":"sobe","link":null}]]},{"n":19,"secao":"Resultados","fundo":"s19-fundo.webp","fixos":[{"arq":"s19-bloco-f.webp","x":2259,"y":1348,"w":228,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s19-bloco-1.webp","x":143,"y":583,"w":1101,"h":300,"fx":"sobe","link":null}],[{"arq":"s19-bloco-2.webp","x":1316,"y":583,"w":1101,"h":308,"fx":"sobe","link":null}],[{"arq":"s19-bloco-3.webp","x":1364,"y":909,"w":965,"h":80,"fx":"sobe","link":null}],[{"arq":"s19-bloco-4.webp","x":143,"y":1195,"w":1921,"h":101,"fx":"sobe","link":null}]]},{"n":20,"secao":"Conclusão","fundo":"s20-fundo.webp","fixos":[{"arq":"s20-bloco-f.webp","x":2260,"y":1348,"w":227,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s20-bloco-1.webp","x":1663,"y":136,"w":759,"h":211,"fx":"sobe","link":null}],[{"arq":"s20-bloco-2.webp","x":143,"y":557,"w":2135,"h":174,"fx":"sobe","link":null}],[{"arq":"s20-bloco-3.webp","x":143,"y":773,"w":2172,"h":121,"fx":"sobe","link":null}]]},{"n":21,"secao":"Trabalhos futuros","fundo":"s21-fundo.webp","fixos":[{"arq":"s21-bloco-f.webp","x":2136,"y":1348,"w":351,"h":43,"fx":"fixo","link":3}],"auto":[],"cliques":[[{"arq":"s21-bloco-1.webp","x":143,"y":450,"w":883,"h":409,"fx":"sobe","link":null}],[{"arq":"s21-bloco-2.webp","x":1316,"y":448,"w":819,"h":173,"fx":"sobe","link":null},{"arq":"s21-bloco-2.1.webp","x":1316,"y":647,"w":934,"h":99,"fx":"sobe","link":null},{"arq":"s21-bloco-2.2.webp","x":1316,"y":772,"w":1103,"h":144,"fx":"sobe","link":null},{"arq":"s21-bloco-2.3.webp","x":1316,"y":942,"w":1012,"h":99,"fx":"sobe","link":null}]]},{"n":22,"secao":"Obrigado","fundo":"s22-fundo.webp","fixos":[],"auto":[{"arq":"s22-bloco-0.1.webp","x":263,"y":393,"w":2036,"h":478,"fx":"zoom","link":null},{"arq":"s22-bloco-0.2.webp","x":877,"y":950,"w":808,"h":73,"fx":"fade","link":null}],"cliques":[]}];
+const TOPICO = 'concursai-defesa-f63e448ceed0', PUB = {"kty":"EC","crv":"P-256","x":"pzUU4-PVKyQrdeUDKh6AjEmBo8TSHieK4kP_e564m34","y":"rpMBS4kVTovX3JtgukKbc5eGNeLikex9GPTyi59nQl0"}, EMOJIS = ["👏","👍","💡","❤️"];
+
+const NS = D.length;
+const K = s => D[s - 1].cliques.length;
+
+function elSlide(n, base) {
+  const sl = D[n - 1];
+  const d = document.createElement('div');
+  d.className = 'sl';
+  const f = document.createElement('img');
+  f.className = 'fundo'; f.alt = 'Slide ' + n + ': ' + sl.secao; f.decoding = 'async'; f.draggable = false;
+  f.src = base + sl.fundo;
+  d.appendChild(f);
+  const add = (b, g, j) => {
+    const i = document.createElement('img');
+    i.className = 'b fx-' + b.fx + (g < 0 ? ' fixo on' : '') + (b.link ? ' link' : '');
+    i.alt = ''; i.decoding = 'async'; i.draggable = false;
+    i.src = base + b.arq;
+    i.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px';
+    i.dataset.g = g; i.dataset.j = j;
+    if (b.link) i.dataset.link = b.link;
+    d.appendChild(i);
+  };
+  sl.fixos.forEach(b => add(b, -1, 0));
+  sl.auto.forEach((b, j) => add(b, 0, j));
+  sl.cliques.forEach((grupo, k) => grupo.forEach((b, j) => add(b, k + 1, j)));
+  return d;
+}
+
+// mostra os blocos do slide até o clique k; auto: os blocos que entram sozinhos
+function aplicar(d, k, auto) {
+  d.querySelectorAll('.b').forEach(i => {
+    const g = +i.dataset.g;
+    i.classList.toggle('on', g < 0 || (g === 0 ? auto : g <= k));
+  });
+}
+
+function semAnim(d, fn) { d.classList.add('sem-anim'); fn(); void d.offsetWidth; d.classList.remove('sem-anim'); }
+
+function animarGrupo(d, g, passo) {
+  const itens = [...d.querySelectorAll('.b[data-g="' + g + '"]')].sort((a, b) => a.dataset.j - b.dataset.j);
+  itens.forEach((i, n) => { i.style.transitionDelay = n * passo + 'ms'; });
+  void d.offsetWidth;
+  itens.forEach(i => i.classList.add('on'));
+  setTimeout(() => itens.forEach(i => { i.style.transitionDelay = ''; }), itens.length * passo + 1200);
+}
+
+function encaixar(moldura, palco) {
+  const r = moldura.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const f = Math.min(r.width / 2560, r.height / 1440);
+  palco.style.transform = 'translate(' + (r.width - 2560 * f) / 2 + 'px,' + (r.height - 1440 * f) / 2 + 'px) scale(' + f + ')';
+}
+
+// palco com transição entre slides e blocos entrando como no PPTX animado.
+// guarda: quantos slides manter montados em volta do atual; espera: quanto esperar a imagem do slide novo (ms)
+function Palco(moldura, palco, base, guarda, espera) {
+  const montados = new Map();
+  let atual = null, z = 10;
+  const pegar = n => {
+    if (!montados.has(n)) { const d = elSlide(n, base); palco.appendChild(d); montados.set(n, d); }
+    return montados.get(n);
+  };
+  new ResizeObserver(() => encaixar(moldura, palco)).observe(moldura);
+  encaixar(moldura, palco);
+  // o slide anterior só some depois que o novo terminou de aparecer: a tela nunca fica preta na troca
+  function limpar(d) {
+    if (atual.el !== d) return;
+    for (const el of montados.values()) {
+      if (el !== d && el.classList.contains('vis')) semAnim(el, () => el.classList.remove('atual', 'vis'));
+    }
+  }
+  function mostrar(s, k, anima) {
+    const sl = D[s - 1];
+    if (atual && atual.s === s) {
+      if (anima && k === atual.k + 1) animarGrupo(atual.el, k, 450);
+      else semAnim(atual.el, () => aplicar(atual.el, k, true));
+      atual.k = k;
+      return;
+    }
+    const d = pegar(s);
+    semAnim(d, () => { aplicar(d, k, !anima); d.classList.remove('atual'); d.classList.add('vis'); });
+    d.style.zIndex = ++z;
+    atual = {s: s, k: k, el: d};
+    const fundo = d.querySelector('.fundo');
+    Promise.race([fundo.decode().catch(() => {}), new Promise(r => setTimeout(r, espera))]).then(() => {
+      if (atual.el !== d) return;  // já trocou de slide de novo
+      void d.offsetWidth;
+      d.classList.add('atual');
+      // o anterior sai quando a transição do novo termina (o navegador às vezes demora a começá-la);
+      // os 3 s são só a garantia, caso o aviso de fim não chegue
+      const fim = e => {
+        if (e && e.target !== d) return;
+        d.removeEventListener('transitionend', fim);
+        limpar(d);
+      };
+      d.addEventListener('transitionend', fim);
+      setTimeout(fim, 3000);
+      if (anima && sl.auto.length) setTimeout(() => {
+        if (atual.el === d) animarGrupo(d, 0, sl.auto.length > 4 ? 120 : 450);
+      }, 600);
+    });
+    for (let n = s + 1; n <= Math.min(NS, s + 2); n++) pegar(n);
+    for (const [n, el] of montados) {
+      if (Math.abs(n - s) > guarda && !el.classList.contains('vis')) { el.remove(); montados.delete(n); }
+    }
+  }
+  return {mostrar: mostrar, atual: () => atual, encaixar: () => encaixar(moldura, palco)};
+}
+
+// cópia parada de um slide (prévias da janela de notas)
+function previa(moldura, s, k, base) {
+  const palco = moldura.querySelector('.palco');
+  palco.replaceChildren();
+  if (!s) return;
+  const d = elSlide(s, base);
+  d.classList.add('vis', 'atual', 'sem-anim');
+  aplicar(d, k, true);
+  palco.appendChild(d);
+  encaixar(moldura, palco);
+}
+
+// assina um canal do ntfy.sh (SSE). Se a conexão for recusada (limite do ntfy, por exemplo), tenta de novo
+// sozinha, cada vez mais devagar; se ficar muda por mais de 70 s (o ntfy manda um sinal a cada 45 s), refaz a conexão
+function Canal(url, aoReceber, aoMudar) {
+  let es = null, sinal = 0, falhas = 0, tNova = 0, fechado = false;
+  const mudar = ok => { if (aoMudar) aoMudar(ok); };
+  function abrir() {
+    clearTimeout(tNova);
+    if (es) es.close();
+    if (fechado) return;
+    sinal = Date.now();
+    es = new EventSource(url);
+    const ouvir = () => { sinal = Date.now(); };
+    es.onopen = () => { ouvir(); falhas = 0; mudar(true); };
+    es.addEventListener('keepalive', ouvir);
+    es.onmessage = e => {
+      ouvir();
+      try { const m = JSON.parse(e.data); if (m.event === 'message') aoReceber(m.message); } catch (x) {}
+    };
+    es.onerror = () => {
+      mudar(false);
+      if (es.readyState === 2) tNova = setTimeout(abrir, Math.min(60, 5 * 2 ** falhas++) * 1000);
+    };
+  }
+  function vigiar() { if (!fechado && !document.hidden && Date.now() - sinal > 70000) abrir(); }
+  const tVigia = setInterval(vigiar, 15000);
+  document.addEventListener('visibilitychange', vigiar);
+  abrir();
+  return {fechar() {
+    fechado = true; clearTimeout(tNova); clearInterval(tVigia);
+    document.removeEventListener('visibilitychange', vigiar);
+    if (es) es.close();
+  }};
+}
+
+const $ = id => document.getElementById(id);
+const palco = Palco($('moldura'), $('palco'), 'img/', 2, 8000);
+const FRESCO = 3 * 3600e3;  // mensagem com mais de 3 horas: a apresentação não está acontecendo agora
+let vivo = null, seguindo = true, conectado = false, chavePub = null, semCripto = !(window.crypto && crypto.subtle);
+palco.mostrar(1, K(1), false);
+const fresco = () => vivo && Date.now() - vivo.t < FRESCO;
+
+function ui() {
+  const a = palco.atual();
+  $('contador').textContent = String(a.s).padStart(2, '0') + ' / ' + NS;
+  let cls = 'pill', txt;
+  if (semCripto) txt = 'SEM AO VIVO NESTE NAVEGADOR';
+  else if (!fresco()) txt = conectado ? 'AGUARDANDO O INÍCIO' : 'CONECTANDO';
+  else if (seguindo) { cls += ' vivo'; txt = 'AO VIVO'; }
+  else { cls += ' pausa'; txt = 'VOCÊ ESTÁ NAVEGANDO'; }
+  for (const id of ['pill', 'pill-deitado']) { $(id).className = cls; $(id).querySelector('span').textContent = txt; }
+  $('voltar').classList.toggle('mostra', fresco() && !seguindo);
+  $('reagir').classList.toggle('off', !fresco());
+}
+
+function mostrarVivo(anima) {
+  const a = palco.atual();
+  const seguinte = (vivo.s === a.s && vivo.k === a.k + 1) || (vivo.s === a.s + 1 && vivo.k === 0);
+  palco.mostrar(vivo.s, vivo.k, anima && seguinte);
+}
+
+async function valida(txt) {
+  let m;
+  try { m = JSON.parse(txt); } catch (x) { return null; }
+  if (!m || !Number.isInteger(m.s) || !Number.isInteger(m.k) || typeof m.t !== 'number' || typeof m.g !== 'string') return null;
+  if (m.s < 1 || m.s > NS || m.k < 0 || m.k > K(m.s)) return null;
+  chavePub = chavePub || await crypto.subtle.importKey('jwk', PUB, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+  let sig;
+  try { sig = Uint8Array.from(atob(m.g), c => c.charCodeAt(0)); } catch (x) { return null; }
+  const ok = await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, chavePub, sig, new TextEncoder().encode(m.s + '.' + m.k + '.' + m.t));
+  return ok ? m : null;
+}
+
+async function receber(txt) {
+  if (semCripto) return;
+  const m = await valida(txt);
+  if (!m || (vivo && m.t <= vivo.t)) return;
+  vivo = m;
+  if (seguindo && fresco()) mostrarVivo(true);
+  ui();
+}
+
+async function buscarUltimo() {
+  try {
+    const r = await fetch('https://ntfy.sh/' + TOPICO + '/json?poll=1&since=latest', {cache: 'no-store'});
+    for (const linha of (await r.text()).split('\n')) {
+      if (!linha.trim()) continue;
+      const m = JSON.parse(linha);
+      if (m.event === 'message') await receber(m.message);
+    }
+  } catch (x) {}
+  ui();
+}
+
+function conectar() {
+  if (semCripto) { ui(); return; }
+  // since=latest: a cada conexão o ntfy manda primeiro a última posição guardada e depois as novas
+  Canal('https://ntfy.sh/' + TOPICO + '/sse?since=latest', receber, ok => { conectado = ok; ui(); });
+}
+// ao voltar para a página (tela desbloqueada, outra aba), confere a posição atual
+document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarUltimo(); });
+
+function navegar(s) {
+  s = Math.max(1, Math.min(NS, s));
+  if (fresco()) seguindo = false;  // antes de começar, continua pronto para seguir a apresentação
+  palco.mostrar(s, K(s), false);
+  ui();
+}
+$('ant').onclick = () => navegar(palco.atual().s - 1);
+$('prox').onclick = () => navegar(palco.atual().s + 1);
+$('voltar').onclick = () => { seguindo = true; if (fresco()) mostrarVivo(false); ui(); };
+
+// deslizar no slide; tocar num item do índice abre o slide
+let x0 = null, y0 = null;
+$('moldura').addEventListener('touchstart', e => {
+  if (e.touches.length !== 1 || (window.visualViewport && visualViewport.scale > 1.05)) { x0 = null; return; }
+  x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+}, {passive: true});
+$('moldura').addEventListener('touchend', e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+  x0 = null;
+  if (Math.abs(dx) > 50 && Math.abs(dy) < 60) navegar(palco.atual().s + (dx < 0 ? 1 : -1));
+});
+let tCtrl = 0;
+$('moldura').addEventListener('click', e => {
+  const l = e.target.closest('.link.on');
+  if (l) { navegar(+l.dataset.link); return; }
+  $('controles').classList.add('mostra'); clearTimeout(tCtrl);
+  tCtrl = setTimeout(() => $('controles').classList.remove('mostra'), 3500);
+});
+
+// reações: aparecem para quem apresenta. Poucas por pessoa (uma a cada 4 s, até 3 por slide),
+// porque o ntfy.sh gratuito limita o que cada rede pode enviar
+let ultimaReacao = 0, pausaAte = 0, tAviso = 0;
+const enviadas = {};
+function avisoReacao(txt) {
+  $('aviso-reacao').textContent = txt; clearTimeout(tAviso);
+  tAviso = setTimeout(() => { $('aviso-reacao').textContent = ''; }, 2500);
+}
+EMOJIS.forEach(em => {
+  const b = document.createElement('button');
+  b.textContent = em; b.setAttribute('aria-label', 'Reagir com ' + em);
+  b.onclick = async () => {
+    const agora = Date.now();
+    if (!fresco()) return avisoReacao('As reações funcionam durante a apresentação');
+    if (agora < pausaAte || agora - ultimaReacao < 4000) return avisoReacao('Espere um pouco para reagir de novo');
+    if ((enviadas[vivo.s] || 0) >= 3) return avisoReacao('Você já reagiu a este slide');
+    ultimaReacao = agora; enviadas[vivo.s] = (enviadas[vivo.s] || 0) + 1;
+    const f = document.createElement('span'); f.className = 'mais'; f.textContent = em; b.appendChild(f);
+    setTimeout(() => f.remove(), 1000);
+    try {
+      const r = await fetch('https://ntfy.sh/' + TOPICO + '-reacoes', {method: 'POST', body: em});
+      if (r.ok) avisoReacao('Reação enviada');
+      else { pausaAte = Date.now() + 60000; avisoReacao('Muitas reações agora. Tente de novo daqui a pouco'); }
+    } catch (x) { avisoReacao('Sem conexão: a reação não foi enviada'); }
+  };
+  $('reagir').appendChild(b);
+});
+
+ui();
+conectar();
+</script></body></html>
