@@ -215,6 +215,41 @@ function previa(moldura, s, k, base) {
   encaixar(moldura, palco);
 }
 
+// base64 (aceita também a variante de URL) e os textos que cada assinatura cobre
+const b64 = {
+  de: t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; return Uint8Array.from(atob(t), c => c.charCodeAt(0)); },
+  para: u => btoa(String.fromCharCode(...new Uint8Array(u))),
+};
+const textoEstado = m => [m.s, m.k, m.t, m.i, m.p].join('.');  // posição do telão (ECDSA, chave de apresentar.html)
+const textoComando = m => [m.a, m.s, m.t].join('.');           // comando do controle (HMAC, segredo do QR code)
+
+// posição do telão vinda do ntfy.sh: só vale com a assinatura da chave da apresentação
+let chavePub = null;
+async function validaEstado(txt, pub) {
+  let m;
+  try { m = JSON.parse(txt); } catch (x) { return null; }
+  if (!m || !Number.isInteger(m.s) || !Number.isInteger(m.k) || typeof m.t !== 'number' || typeof m.i !== 'number' ||
+      (m.p !== 0 && m.p !== 1) || typeof m.g !== 'string') return null;
+  if (m.s < 1 || m.s > NS || m.k < 0 || m.k > K(m.s)) return null;
+  try {
+    chavePub = chavePub || await crypto.subtle.importKey('jwk', pub, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+    const ok = await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, chavePub, b64.de(m.g), new TextEncoder().encode(textoEstado(m)));
+    return ok ? m : null;
+  } catch (x) { return null; }
+}
+
+// a última mensagem guardada num canal do ntfy.sh
+async function ultimaDe(canal, cb) {
+  try {
+    const r = await fetch('https://ntfy.sh/' + canal + '/json?poll=1&since=latest', {cache: 'no-store'});
+    for (const linha of (await r.text()).split('\n')) {
+      if (!linha.trim()) continue;
+      const m = JSON.parse(linha);
+      if (m.event === 'message') await cb(m.message);
+    }
+  } catch (x) {}
+}
+
 // assina um canal do ntfy.sh (SSE). Se a conexão for recusada (limite do ntfy, por exemplo), tenta de novo
 // sozinha, cada vez mais devagar; se ficar muda por mais de 70 s (o ntfy manda um sinal a cada 45 s), refaz a conexão
 function Canal(url, aoReceber, aoMudar) {
@@ -252,7 +287,7 @@ function Canal(url, aoReceber, aoMudar) {
 const $ = id => document.getElementById(id);
 const palco = Palco($('moldura'), $('palco'), 'img/', 2, 8000);
 const FRESCO = 3 * 3600e3;  // mensagem com mais de 3 horas: a apresentação não está acontecendo agora
-let vivo = null, seguindo = true, conectado = false, chavePub = null, semCripto = !(window.crypto && crypto.subtle);
+let vivo = null, seguindo = true, conectado = false, semCripto = !(window.crypto && crypto.subtle);
 palco.mostrar(1, K(1), false);
 const fresco = () => vivo && Date.now() - vivo.t < FRESCO;
 
@@ -275,21 +310,9 @@ function mostrarVivo(anima) {
   palco.mostrar(vivo.s, vivo.k, anima && seguinte);
 }
 
-async function valida(txt) {
-  let m;
-  try { m = JSON.parse(txt); } catch (x) { return null; }
-  if (!m || !Number.isInteger(m.s) || !Number.isInteger(m.k) || typeof m.t !== 'number' || typeof m.g !== 'string') return null;
-  if (m.s < 1 || m.s > NS || m.k < 0 || m.k > K(m.s)) return null;
-  chavePub = chavePub || await crypto.subtle.importKey('jwk', PUB, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
-  let sig;
-  try { sig = Uint8Array.from(atob(m.g), c => c.charCodeAt(0)); } catch (x) { return null; }
-  const ok = await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, chavePub, sig, new TextEncoder().encode(m.s + '.' + m.k + '.' + m.t));
-  return ok ? m : null;
-}
-
 async function receber(txt) {
   if (semCripto) return;
-  const m = await valida(txt);
+  const m = await validaEstado(txt, PUB);
   if (!m || (vivo && m.t <= vivo.t)) return;
   vivo = m;
   if (seguindo && fresco()) mostrarVivo(true);
@@ -297,14 +320,7 @@ async function receber(txt) {
 }
 
 async function buscarUltimo() {
-  try {
-    const r = await fetch('https://ntfy.sh/' + TOPICO + '/json?poll=1&since=latest', {cache: 'no-store'});
-    for (const linha of (await r.text()).split('\n')) {
-      if (!linha.trim()) continue;
-      const m = JSON.parse(linha);
-      if (m.event === 'message') await receber(m.message);
-    }
-  } catch (x) {}
+  await ultimaDe(TOPICO, receber);
   ui();
 }
 
